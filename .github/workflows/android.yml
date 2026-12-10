@@ -30,8 +30,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
+      - name: Test and build APK
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - name: Verify APK
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$build_tools/apksigner" verify --verbose "$apk"
+          "$build_tools/aapt2" dump badging "$apk"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
