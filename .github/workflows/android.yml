@@ -1,0 +1,46 @@
+name: Build Android APK
+
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Test and build APK
+        run: gradle --no-daemon :tester:testDebugUnitTest :tester:assembleDebug
+      - name: Verify APK
+        run: |
+          apk=tester/build/outputs/apk/debug/tester-debug.apk
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$build_tools/apksigner" verify --verbose "$apk"
+          "$build_tools/aapt2" dump badging "$apk"
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CineMotion-Camera-Tester
+          path: android/tester/build/outputs/apk/debug/tester-debug.apk
+          if-no-files-found: error
